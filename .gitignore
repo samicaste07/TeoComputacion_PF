@@ -1,0 +1,9 @@
+/calc_bin
+/calc_rom
+/cpp2py
+/py2cpp
+*.tab.c
+*.tab.h
+*.lex.c
+*.output
+tests/*/salida.txt

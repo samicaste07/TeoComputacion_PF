@@ -1,0 +1,23 @@
+10
+1
+1110
+110
+1111000
+1
+error (línea 7): resultado negativo
+error (línea 8): división por cero
+111
+101
+10
+1
+1011010000
+1000
+110
+error (línea 16): error de sintaxis
+error (línea 17): carácter inválido '2'
+error (línea 18): error de sintaxis
+error (línea 19): resultado negativo
+error (línea 20): división por cero
+error (línea 21): desbordamiento
+110
+0
