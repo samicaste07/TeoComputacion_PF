@@ -22,7 +22,7 @@ cpp2py: cpp2py.tab.cpp cpp2py.lex.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
 cpp2py.tab.cpp cpp2py.tab.hpp: cpp2py.y
-	bison -d -v -o cpp2py.tab.cpp cpp2py.y
+	bison -d -v --report=state,solved -o cpp2py.tab.cpp cpp2py.y
 
 cpp2py.lex.cpp: cpp2py.l cpp2py.tab.hpp
 	flex -o cpp2py.lex.cpp cpp2py.l
