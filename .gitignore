@@ -5,5 +5,8 @@
 *.tab.c
 *.tab.h
 *.lex.c
+*.tab.cpp
+*.tab.hpp
+*.lex.cpp
 *.output
 tests/*/salida.txt
