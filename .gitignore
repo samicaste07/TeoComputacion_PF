@@ -10,3 +10,4 @@
 *.lex.cpp
 *.output
 tests/*/salida.txt
+tests/*/salida/

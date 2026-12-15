@@ -387,8 +387,21 @@ static const char *nombre_token(int t) {
     }
 }
 
+/* Reemplaza todas las apariciones de 'de' por 'a' en s */
+static void reemplazar(std::string &s, const std::string &de, const std::string &a) {
+    for (size_t p = s.find(de); p != std::string::npos; p = s.find(de, p + a.size()))
+        s.replace(p, de.size(), a);
+}
+
+/* Bison genera "syntax error, unexpected X, expecting Y or Z": se traduce */
 void yyerror(const char *s) {
-    fprintf(stderr, "error sintáctico (línea %d): %s\n", yylineno, s);
+    std::string m = s;
+    reemplazar(m, "syntax error, unexpected ", "no se esperaba ");
+    reemplazar(m, "syntax error", "error de sintaxis");
+    reemplazar(m, ", expecting ", ", se esperaba ");
+    reemplazar(m, " or ", " o ");
+    reemplazar(m, "end of file", "fin de archivo");
+    fprintf(stderr, "error sintáctico (línea %d): %s\n", yylineno, m.c_str());
     exit(1);
 }
 

@@ -31,8 +31,10 @@ cpp2py.lex.cpp: cpp2py.l cpp2py.tab.hpp
 test: all
 	@./calc_bin < tests/calc_bin/entrada.txt > tests/calc_bin/salida.txt
 	@diff -u tests/calc_bin/esperado.txt tests/calc_bin/salida.txt && echo "calc_bin: OK"
+	@bash tests/run_cpp2py.sh
 
 clean:
 	rm -f $(PROGS) *.tab.c *.tab.h *.lex.c *.tab.cpp *.tab.hpp *.lex.cpp *.output tests/*/salida.txt
+	rm -rf tests/*/salida
 
 .PHONY: all test clean
