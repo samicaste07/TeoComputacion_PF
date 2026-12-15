@@ -1,0 +1,14 @@
+lex.yy.c
+*.tab.c
+*.tab.h
+*.output
+
+*.exe
+*.o
+/calc_bin
+/calc_rom
+/cpp2py
+/py2cpp
+
+tests/salidas/
+__pycache__/
