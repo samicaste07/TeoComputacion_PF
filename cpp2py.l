@@ -7,6 +7,9 @@
 
 static int linea_comentario = 0;   /* linea donde empezo un comentario de bloque */
 
+/* Cada token guarda su numero de linea en yylloc (@n en el parser) */
+#define YY_USER_ACTION  yylloc.first_line = yylloc.last_line = yylineno;
+
 static void error_lexico(const char *msg, const char *lexema) {
     fprintf(stderr, "error léxico (línea %d): %s '%s'\n", yylineno, msg, lexema);
     exit(1);
