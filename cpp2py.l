@@ -53,6 +53,9 @@ EXP      [eE][+-]?{DIGITO}+
 "true"          { return TRUE; }
 "false"         { return FALSE; }
 "factorial"     { return FACTORIAL; }
+ /* long long y static_cast los genera py2cpp: se aceptan para la ida y vuelta */
+"long"[ \t]+"long"  { return LONGLONG; }
+"static_cast"   { return STATIC_CAST; }
 
  /* ---- Identificadores ---- */
 {LETRA}({LETRA}|{DIGITO})*      { yylval.str = new std::string(yytext); return ID; }
@@ -88,7 +91,7 @@ EXP      [eE][+-]?{DIGITO}+
 "||"            { return OR; }
 
  /* ---- Operadores y signos de un caracter ---- */
-[-+*/<>=!(){};]  { return yytext[0]; }
+[-+*/<>=!(){};?:]  { return yytext[0]; }
 
  /* ---- Espacios y errores ---- */
 [ \t\r\n]+      { }

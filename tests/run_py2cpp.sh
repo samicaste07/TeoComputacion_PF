@@ -8,7 +8,8 @@
 #    Python -> C++ -> Python: el Python final debe imprimir lo mismo.
 #  - tests/py2cpp/err_NOMBRE.py  programa con error. Su primera linea es
 #    "# error esperado en la línea N": py2cpp debe fallar (codigo de salida
-#    distinto de 0) y su mensaje de error debe mencionar "línea N".
+#    distinto de 0) y su mensaje de error (por stdout o stderr) debe
+#    mencionar "línea N".
 #
 # Los archivos generados quedan en tests/py2cpp/salida/ para revisarlos.
 
@@ -34,7 +35,8 @@ for f in "$DIR"/*.py; do
 
     if [[ $base == err_* ]]; then
         linea=$(head -n 1 "$f" | grep -oE '[0-9]+')
-        if ./py2cpp < "$f" > "$OUT/$base.cpp" 2> "$OUT/$base.err"; then
+        # el mensaje puede salir por stdout o por stderr: se revisan las dos
+        if ./py2cpp < "$f" > "$OUT/$base.err" 2>&1; then
             falla "$base" "se esperaba un error en la línea $linea y se tradujo"
         elif ! grep -qiE "(l[ií]nea|line) $linea([^0-9]|$)" "$OUT/$base.err"; then
             falla "$base" "el mensaje no indica la línea $linea: $(cat "$OUT/$base.err")"

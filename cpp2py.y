@@ -201,6 +201,7 @@ static std::string cuerpo(const std::string &code) {
 %token IF "if" ELSE "else" WHILE "while"
 %token COUT "cout" ENDL "endl" RETURN "return" MAIN "main"
 %token TRUE "true" FALSE "false" FACTORIAL "factorial"
+%token LONGLONG "long long" STATIC_CAST "static_cast"
 %token <str> ID "identificador" INT_LIT "entero" DOUBLE_LIT "real" STRING "cadena"
 %token SHL "<<" LE "<=" GE ">=" EQ "==" NE "!=" AND "&&" OR "||"
 
@@ -267,6 +268,7 @@ declaracion : tipo ID ';'
 tipo        : INT       { $$ = T_INT; }
             | DOUBLE    { $$ = T_DOUBLE; }
             | BOOL      { $$ = T_BOOL; }
+            | LONGLONG  { $$ = T_INT; }   /* py2cpp traduce int de Python a long long */
             ;
 
 asignacion  : ID '=' expr ';'
@@ -288,6 +290,11 @@ salida      : COUT SHL expr SHL ENDL ';'
                 {
                     $$ = new Stmt{"print(" + *$3 + ")\n", false};
                     delete $3;
+                }
+            | COUT SHL '(' expr '?' STRING ':' STRING ')' SHL ENDL ';'
+                {   /* py2cpp imprime un bool como (b ? "True" : "False") */
+                    $$ = new Stmt{"print(" + *$6 + " if " + $4->code + " else " + *$8 + ")\n", false};
+                    delete $4; delete $6; delete $8;
                 }
             ;
 
@@ -348,6 +355,11 @@ expr        : expr OR  expr         { $$ = logica($1, "or",  $3, P_OR); }
                     $$ = nueva("factorial(" + $3->code + ")", T_INT, P_ATOM);
                     delete $3;
                 }
+            | STATIC_CAST '<' tipo '>' '(' expr ')'
+                {   /* conversion explicita: double -> float(...), long long -> int(...) */
+                    if ($6->tipo == $3) $$ = $6;
+                    else { $$ = nueva(convertir($6, $3), $3, P_ATOM); delete $6; }
+                }
             | ID
                 {
                     Simbolo &s = buscar(*$1, @1.first_line);
@@ -376,6 +388,7 @@ static const char *nombre_token(int t) {
     case RETURN: return "RETURN";    case MAIN: return "MAIN";
     case TRUE: return "TRUE";        case FALSE: return "FALSE";
     case FACTORIAL: return "FACTORIAL";
+    case LONGLONG: return "LONGLONG"; case STATIC_CAST: return "STATIC_CAST";
     case ID: return "ID";            case INT_LIT: return "INT_LIT";
     case DOUBLE_LIT: return "DOUBLE_LIT";
     case STRING: return "STRING";
