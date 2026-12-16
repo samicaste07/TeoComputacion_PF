@@ -38,7 +38,7 @@ for f in "$DIR"/*.py; do
         # el mensaje puede salir por stdout o por stderr: se revisan las dos
         if ./py2cpp < "$f" > "$OUT/$base.err" 2>&1; then
             falla "$base" "se esperaba un error en la línea $linea y se tradujo"
-        elif ! grep -qiE "(l[ií]nea|line) $linea([^0-9]|$)" "$OUT/$base.err"; then
+        elif ! grep -qiE "(l(í|i)nea|line) $linea([^0-9]|$)" "$OUT/$base.err"; then
             falla "$base" "el mensaje no indica la línea $linea: $(cat "$OUT/$base.err")"
         else
             pasa "$base  ->  $(cat "$OUT/$base.err")"

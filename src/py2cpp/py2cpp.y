@@ -339,15 +339,36 @@ static Atributo division_real(Atributo a, Atributo b) {
     return expresion(binario(a, "/", b, P_PRODUCTO), T_FLOAT, P_PRODUCTO, a.linea);
 }
 
-// con numeros no negativos el / entero de c++ da lo mismo que el // de python.
-// TODO: negativos (punto extra)
+// literal entero (siempre >= 0 en el codigo generado)
+static int es_literal_entero(Atributo e) {
+    if (e.prec != P_PRIMARIO || !*e.cod) return 0;
+    for (const char *p = e.cod; *p; p++) if (*p < '0' || *p > '9') return 0;
+    return 1;
+}
+
+// el // de python redondea hacia ABAJO (-7 // 2 = -4) y el / entero de c++
+// trunca hacia cero (-7 / 2 = -3). solo difieren si la division no es exacta
+// y los signos son distintos, y ahi el piso es 1 menos:
+//     a // b  ->  a / b - (a / b * b != a && (a < 0) != (b < 0))
+// repetir a y b no cambia nada porque las expresiones no tienen efectos
+// secundarios. no se usa % porque no esta en el subconjunto (cpp2py no lo
+// entiende y fallaria la ida y vuelta).
 static Atributo division_entera(Atributo a, Atributo b) {
     no_cadena(a, "una operacion aritmetica");
     no_cadena(b, "una operacion aritmetica");
-    if (a.tipo != T_FLOAT && b.tipo != T_FLOAT)
-        return expresion(binario(a, "/", b, P_PRODUCTO), T_INT, P_PRODUCTO, a.linea);
     char *cociente = binario(a, "/", b, P_PRODUCTO);
-    return expresion(fmt("static_cast<double>(static_cast<long long>(%s))", cociente),
+    if (a.tipo != T_FLOAT && b.tipo != T_FLOAT) {
+        if (es_literal_entero(a) && es_literal_entero(b))     // los dos >= 0
+            return expresion(cociente, T_INT, P_PRODUCTO, a.linea);
+        char *ca = envolver(a, P_SUMA), *cb = envolver(b, P_SUMA);
+        char *cod = fmt("%s - (%s * %s != %s && (%s < 0) != (%s < 0))",
+                        cociente, cociente, envolver(b, P_PRODUCTO + 1), ca, ca, cb);
+        return expresion(cod, T_INT, P_SUMA, a.linea);
+    }
+    // con floats: piso del cociente sin floor(): se trunca y se resta 1 si el
+    // cociente quedo por debajo (cociente negativo no exacto)
+    char *t = fmt("static_cast<long long>(%s)", cociente);
+    return expresion(fmt("static_cast<double>(%s - (%s < %s))", t, cociente, t),
                      T_FLOAT, P_PRIMARIO, a.linea);
 }
 

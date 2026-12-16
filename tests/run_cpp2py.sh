@@ -43,7 +43,7 @@ for f in "$DIR"/*.cpp; do
         linea=$(grep -oE '[0-9]+' "$DIR/$base.error" | head -n 1)
         if ./cpp2py < "$f" > "$OUT/$base.py" 2> "$OUT/$base.err"; then
             falla "$base" "se esperaba un error en la línea $linea y se tradujo"
-        elif ! grep -qE "l[ií]nea $linea([^0-9]|$)" "$OUT/$base.err"; then
+        elif ! grep -qE "l(í|i)nea $linea([^0-9]|$)" "$OUT/$base.err"; then
             falla "$base" "el mensaje no indica la línea $linea: $(cat "$OUT/$base.err")"
         else
             pasa "$base  ->  $(cat "$OUT/$base.err")"
