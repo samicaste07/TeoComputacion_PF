@@ -8,6 +8,9 @@
 #    C++ -> Python -> C++: el C++ final debe imprimir lo mismo.
 #  - tests/cpp2py/err_NOMBRE.cpp  programa con error: cpp2py debe fallar y
 #    su mensaje debe ser igual a tests/cpp2py/err_NOMBRE.esperado.
+#  - tests/cpp2py/NOMBRE.cpp con un archivo NOMBRE.error al lado (que tiene
+#    solo el numero de linea): cpp2py debe fallar con un mensaje que diga
+#    "línea N".
 #
 # Los archivos generados quedan en tests/cpp2py/salida/ para revisarlos.
 
@@ -30,6 +33,18 @@ for f in "$DIR"/*.cpp; do
             falla "$base" "se esperaba un error y se tradujo"
         elif ! diff -q "$DIR/$base.esperado" "$OUT/$base.err" > /dev/null; then
             falla "$base" "mensaje distinto: $(cat "$OUT/$base.err")"
+        else
+            pasa "$base  ->  $(cat "$OUT/$base.err")"
+        fi
+        continue
+    fi
+
+    if [ -f "$DIR/$base.error" ]; then   # formato eNN_*.cpp + .error (solo la linea)
+        linea=$(grep -oE '[0-9]+' "$DIR/$base.error" | head -n 1)
+        if ./cpp2py < "$f" > "$OUT/$base.py" 2> "$OUT/$base.err"; then
+            falla "$base" "se esperaba un error en la línea $linea y se tradujo"
+        elif ! grep -qE "l[ií]nea $linea([^0-9]|$)" "$OUT/$base.err"; then
+            falla "$base" "el mensaje no indica la línea $linea: $(cat "$OUT/$base.err")"
         else
             pasa "$base  ->  $(cat "$OUT/$base.err")"
         fi

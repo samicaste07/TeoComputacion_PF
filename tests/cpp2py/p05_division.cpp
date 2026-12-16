@@ -16,7 +16,7 @@ int main() {
     int m = 7 / 2 * 2;
     cout << m << endl;
     cout << (a + b) / (b - 1) << endl;
-    int k = 2.5 * 3;
+    int k = static_cast<int>(2.5 * 3);
     cout << k << endl;
     cout << 1 / 3.0 << endl;
     cout << a / b / 2 << endl;

@@ -115,11 +115,26 @@ static Expr *aritmetica(Expr *a, const char *op, Expr *b, int prec) {
     return r;
 }
 
-/* /: entre enteros es la division entera de C++ -> // ; con un double -> / */
+/* /: con un double es la division real -> / .
+ * Entre enteros es la division entera de C++, que TRUNCA hacia cero (-7/2 = -3),
+ * mientras que // de Python redondea hacia ABAJO (-7//2 = -4). Solo difieren si
+ * la division no es exacta y los signos son distintos; en ese caso truncar da
+ * exactamente 1 mas que redondear hacia abajo:
+ *     a / b  ->  a // b + int(a // b * b != a and (a < 0) != (b < 0))
+ * Repetir a y b es valido porque las expresiones no tienen efectos secundarios.
+ * Si los dos operandos son literales (siempre >= 0) basta con // . */
 static Expr *division(Expr *a, Expr *b) {
-    bool entera = a->tipo != T_DOUBLE && b->tipo != T_DOUBLE;
-    Expr *r = nueva(par(a, P_MUL) + (entera ? " // " : " / ") + par(b, P_MUL + 1),
-                    entera ? T_INT : T_DOUBLE, P_MUL);
+    Expr *r;
+    if (a->tipo == T_DOUBLE || b->tipo == T_DOUBLE) {
+        r = nueva(par(a, P_MUL) + " / " + par(b, P_MUL + 1), T_DOUBLE, P_MUL);
+    } else if (a->lit_int && b->lit_int) {
+        r = nueva(a->code + " // " + b->code, T_INT, P_MUL);
+    } else {
+        std::string piso = par(a, P_MUL) + " // " + par(b, P_MUL + 1);
+        std::string ca = par(a, P_CMP + 1), cb = par(b, P_CMP + 1);
+        r = nueva(piso + " + int(" + piso + " * " + par(b, P_MUL + 1) + " != " + ca +
+                  " and (" + ca + " < 0) != (" + cb + " < 0))", T_INT, P_ADD);
+    }
     delete a; delete b;
     return r;
 }
@@ -158,6 +173,16 @@ static Expr *negacion(Expr *a) {
     Expr *r = nueva("not " + par(a, P_ATOM), T_BOOL, P_NOT);
     delete a;
     return r;
+}
+
+/* Cambio de tipo: una variable int o bool no puede recibir un double (C++ lo
+ * convertiria en silencio perdiendo los decimales). Para hacerlo a proposito
+ * esta static_cast<long long>(e). */
+static void revisar_tipo(const std::string &n, int destino, const Expr *e, int linea) {
+    static const char *nombre[] = {"int", "double", "bool"};
+    if (e->tipo == T_DOUBLE && destino != T_DOUBLE)
+        error_semantico(linea, "cambio de tipo: la variable '%s' es %s y se le asigna un double",
+                        n.c_str(), nombre[destino]);
 }
 
 /* Convierte e al tipo de la variable que lo recibe (C++ convierte solo;
@@ -259,6 +284,7 @@ declaracion : tipo ID ';'
                 }
             | tipo ID '=' expr ';'
                 {
+                    revisar_tipo(*$2, $1, $4, @2.first_line);
                     declarar(*$2, $1, true, @2.first_line);
                     $$ = new Stmt{nombre_py(*$2) + " = " + convertir($4, $1) + "\n", false};
                     delete $2; delete $4;
@@ -274,6 +300,7 @@ tipo        : INT       { $$ = T_INT; }
 asignacion  : ID '=' expr ';'
                 {
                     Simbolo &s = buscar(*$1, @1.first_line);
+                    revisar_tipo(*$1, s.tipo, $3, @1.first_line);
                     s.asignada = true;
                     $$ = new Stmt{nombre_py(*$1) + " = " + convertir($3, s.tipo) + "\n", false};
                     delete $1; delete $3;
